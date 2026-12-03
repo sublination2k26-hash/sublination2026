@@ -68,3 +68,145 @@
   .sewing-assigned-summary td:first-child { width: 65%; }
   .sewing-job-prices { padding: 12px; }
 }
+
+.sewing-mixed-encoding {
+  margin: 0 0 16px;
+  padding: 18px;
+}
+
+.sewing-mixed-encoding h2 {
+  margin: 3px 0 0;
+  font-size: 18px;
+}
+
+.sewing-mixed-encoding > p,
+.sewing-mixed-encoding form > p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sewing-mixed-encoding form {
+  display: grid;
+  gap: 12px;
+}
+
+.sewing-mixed-lines {
+  display: grid;
+  gap: 10px;
+}
+
+.sewing-mixed-line {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(90px, .7fr) minmax(150px, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.sewing-mixed-line label,
+.sewing-mixed-date label,
+.sewing-mixed-notes {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.sewing-mixed-line input,
+.sewing-mixed-line select,
+.sewing-mixed-date input,
+.sewing-mixed-notes textarea {
+  min-height: 42px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.sewing-mixed-line > small {
+  grid-column: 1 / -1;
+  color: #64748b;
+}
+
+.sewing-mixed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sewing-mixed-notes textarea {
+  resize: vertical;
+}
+
+@media(max-width:600px) {
+  .sewing-mixed-encoding { padding: 14px; }
+  .sewing-mixed-line { grid-template-columns: 1fr; }
+  .sewing-mixed-line > small { grid-column: auto; }
+  .sewing-mixed-actions > button,
+  .sewing-mixed-encoding form > .primary-button { width: 100%; }
+}
+
+.sewing-team-toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.sewing-team-toolbar > span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.sewing-team-toolbar > div {
+  display: flex;
+  gap: 8px;
+}
+
+.sewing-team-group {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 10px 10px;
+}
+
+.sewing-team-group > summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  list-style-position: inside;
+  min-height: 48px;
+}
+
+.sewing-team-group > summary b {
+  flex: 1 1 150px;
+  overflow-wrap: anywhere;
+}
+
+.sewing-team-group > summary span {
+  background: #f1f5fb;
+  border-radius: 999px;
+  color: #52657e;
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+.sewing-team-group > .sewing-order {
+  margin: 8px 0 0;
+}
+
+@media(max-width:600px) {
+  .sewing-team-toolbar > div {
+    width: 100%;
+  }
+
+  .sewing-team-toolbar > div button {
+    flex: 1;
+  }
+}

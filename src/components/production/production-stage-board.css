@@ -46,3 +46,114 @@
   margin-bottom: 0;
   cursor: pointer;
 }
+
+.production-stage-job {
+  min-width: 0;
+}
+
+.production-stage-job .job-card {
+  width: 100%;
+}
+
+.production-damage-toggle {
+  margin-top: 6px;
+}
+
+.production-damage-toggle > summary {
+  color: #475569;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 8px 4px;
+}
+
+.production-damage-toggle .stage-damage-panel {
+  margin: 0;
+  padding: 12px;
+}
+
+.production-team-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.production-team-toolbar label {
+  display: grid;
+  gap: 6px;
+  width: min(420px, 100%);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.production-team-toolbar input {
+  min-height: 42px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.production-team-toolbar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.production-team-groups {
+  display: grid;
+  gap: 10px;
+}
+
+.production-team-group {
+  border: 1px solid #dfe5ec;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.production-team-group > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 48px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.production-team-group > summary b {
+  flex: 1 1 160px;
+  overflow-wrap: anywhere;
+}
+
+.production-team-group > summary span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #edf2f7;
+  color: #475569;
+  font-size: 12px;
+}
+
+.production-team-group[open] > .production-stage-jobs {
+  padding: 0 12px 12px;
+}
+
+@media (max-width: 600px) {
+  .production-team-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .production-team-toolbar label {
+    width: 100%;
+  }
+
+  .production-team-toolbar > div button {
+    flex: 1;
+  }
+}

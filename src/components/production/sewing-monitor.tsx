@@ -60,6 +60,14 @@ export function SewingMonitor({role,refreshToken,onUpdated}:{role:string;refresh
   const selectedWork=data.work.filter(w=>!selectedSewer||w.employee_id===selectedSewer),selectedEncodings=data.encodings.filter(e=>!selectedSewer||e.employee_id===selectedSewer);
   const totals=sewingPeriodTotals(selectedWork,selectedEncodings,start,end);
   const periodEncodings=selectedEncodings.filter(e=>validPeriod&&e.work_date>=start&&e.work_date<=end).sort((a,b)=>b.work_date.localeCompare(a.work_date));
+  const groupedPeriodEncodings=new Map<string,{batchId:string|null;entries:SewingEncoding[]}>();
+  for(const encoding of periodEncodings){
+    const key=encoding.batch_id??encoding.id;
+    const group=groupedPeriodEncodings.get(key)??{batchId:encoding.batch_id??null,entries:[]};
+    group.entries.push(encoding);
+    groupedPeriodEncodings.set(key,group);
+  }
+  const encodingReviewGroups=[...groupedPeriodEncodings.entries()].map(([key,group])=>({key,...group}));
   const over=tasks.filter(t=>t.summary.status==='over').length;
   const pausedTasks=tasks.filter(t=>t.paused).length;
   const people=Array.from(new Set([...selectedWork.filter(w=>validPeriod&&w.work_date>=start&&w.work_date<=end).map(w=>w.employee_id),...periodEncodings.map(e=>e.employee_id)]));
@@ -93,7 +101,36 @@ export function SewingMonitor({role,refreshToken,onUpdated}:{role:string;refresh
         <p className="monitor-caption">Red warnings, unreviewed assignment pay, and paused computation block payroll. Incomplete jobs can still be paid for approved assigned pieces.</p>
       </>}
       {section==="encoding"&&<>
-      <h3>Production encoding review</h3><p className="monitor-caption">Review assignment pay under Payroll ? Work review. These completion entries do not add pay to new assignments.</p><TableScroll className="monitor-table" aria-label="Legacy sewing completions"><table><thead><tr><th>Date / sewer</th><th>Team / job</th><th>Pieces</th><th>Price</th><th>Amount</th><th>Status / action</th></tr></thead><tbody>{periodEncodings.map(e=><tr key={e.id}><td>{e.work_date}<small>{name(e.employee_id)}</small></td><td>{tasks.find(t=>t.id===e.task_id)?.label??'Archived job'}</td><td>{e.quantity}</td><td>{e.pricing_mode} · {money(e.unit_rate)}</td><td>{e.assignment_pay?"Production only; paid by assignment":money(e.quantity*e.unit_rate)}</td><td>{e.status}{e.review_reason&&<small>{e.review_reason}</small>}{admin&&e.status==='pending'&&<div className="monitor-actions"><button type="button" disabled={busy} onClick={()=>void perform(()=>createClient().rpc('review_sewing_encoding',{p_id:e.id,p_action:'post',p_quantity:e.quantity,p_reason:''}),'Production output validated. Assignment-based pay is counted only once.')}>Validate output</button><button type="button" disabled={busy} onClick={()=>setEdit({id:e.id,quantity:String(e.quantity),reason:''})}>Correct / void</button></div>}</td></tr>)}</tbody></table></TableScroll>{!periodEncodings.length&&<p>No encodings in this cutoff.</p>}
+      <h3>Production encoding review</h3><p className="monitor-caption">Review assignment pay under Payroll → Work review. These completion entries do not add pay to new assignments. Mixed garment submissions appear together and can be validated atomically.</p>
+      <TableScroll className="monitor-table" aria-label="Legacy sewing completions">
+        <table>
+          <thead><tr><th>Date / sewer</th><th>Team / garment</th><th>Pieces</th><th>Price</th><th>Amount</th><th>Status / action</th></tr></thead>
+          <tbody>{encodingReviewGroups.map(group=>{
+            const entries=group.entries;
+            const first=entries[0];
+            const labels=[...new Set(entries.map(entry=>tasks.find(task=>task.id===entry.task_id)?.label??"Archived job"))];
+            const status=[...new Set(entries.map(entry=>entry.status))].join(" / ");
+            const amount=entries.some(entry=>entry.assignment_pay)?"Production only; paid by assignment":money(entries.reduce((sum,entry)=>sum+Number(entry.quantity)*Number(entry.unit_rate),0));
+            const reviewIndividual=(entry:SewingEncoding)=><div className="monitor-actions" key={entry.id}>
+              <span>{tasks.find(task=>task.id===entry.task_id)?.label??"Archived job"} · {entry.quantity} pcs · {entry.pricing_mode}</span>
+              <button type="button" disabled={busy} onClick={()=>void perform(()=>createClient().rpc('review_sewing_encoding',{p_id:entry.id,p_action:'post',p_quantity:entry.quantity,p_reason:''}),'Production output validated. Assignment-based pay is counted only once.')}>Validate line</button>
+              <button type="button" disabled={busy} onClick={()=>setEdit({id:entry.id,quantity:String(entry.quantity),reason:''})}>Correct / void line</button>
+            </div>;
+            return <tr key={group.key}>
+              <td>{first.work_date}<small>{name(first.employee_id)}</small>{group.batchId&&<small>Mixed batch · {entries.length} items</small>}</td>
+              <td>{labels.map(label=><small key={label}>{label}</small>)}</td>
+              <td>{entries.reduce((sum,entry)=>sum+Number(entry.quantity),0)}</td>
+              <td>{entries.map(entry=><small key={entry.id}>{entry.pricing_mode} · {money(entry.unit_rate)}</small>)}</td>
+              <td>{amount}</td>
+              <td>{status}{entries.filter(entry=>entry.review_reason).map(entry=><small key={entry.id}>{entry.review_reason}</small>)}
+                {admin&&group.batchId&&entries.every(entry=>entry.status==="pending")&&<div className="monitor-actions"><button type="button" disabled={busy} onClick={()=>void perform(()=>createClient().rpc('review_sewing_encoding_batch',{p_id:group.batchId!,p_action:'post',p_reason:''}),'All mixed garment output lines validated together.')}>Validate mixed batch</button></div>}
+                {admin&&group.batchId&&entries.some(entry=>entry.status==="pending")&&<details className="monitor-batch-lines"><summary>Review individual lines</summary>{entries.filter(entry=>entry.status==="pending").map(reviewIndividual)}</details>}
+                {admin&&!group.batchId&&first.status==='pending'&&<div className="monitor-actions"><button type="button" disabled={busy} onClick={()=>void perform(()=>createClient().rpc('review_sewing_encoding',{p_id:first.id,p_action:'post',p_quantity:first.quantity,p_reason:''}),'Production output validated. Assignment-based pay is counted only once.')}>Validate output</button><button type="button" disabled={busy} onClick={()=>setEdit({id:first.id,quantity:String(first.quantity),reason:''})}>Correct / void</button></div>}
+              </td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </TableScroll>{!periodEncodings.length&&<p>No encodings in this cutoff.</p>}
       {edit&&<form ref={editForm} className="monitor-edit" onSubmit={e=>{e.preventDefault();void perform(()=>createClient().rpc('review_sewing_encoding',{p_id:edit.id,p_action:'correct',p_quantity:Number(edit.quantity),p_reason:edit.reason}),'Encoding corrected; warnings recalculated.');}}><h4>Correct pending encoding</h4><label>Correct quantity<input type="number" required min="1" step="1" value={edit.quantity} onChange={e=>setEdit({...edit,quantity:e.target.value})}/></label><label>Reason<input required maxLength={1000} value={edit.reason} onChange={e=>setEdit({...edit,reason:e.target.value})}/></label><div className="monitor-actions"><button disabled={busy} type="submit">Save correction</button><button disabled={busy||!edit.reason.trim()} type="button" onClick={()=>void perform(()=>createClient().rpc('review_sewing_encoding',{p_id:edit.id,p_action:'void',p_quantity:null,p_reason:edit.reason}),'Encoding voided with an audit reason.')}>Void encoding</button><button type="button" disabled={busy} onClick={()=>setEdit(null)}>Cancel</button></div></form>}
       </>}
       {pause&&<form ref={pauseForm} className="monitor-edit" onSubmit={e=>{e.preventDefault();void perform(()=>createClient().rpc('pause_sewing_computation',{p_task:pause.task,p_paused:pause.paused,p_reason:pause.reason}),'Computation setting saved.');}}><h4>{pause.paused?'Pause':'Resume'} automatic computation</h4><label>Reason<input required maxLength={1000} value={pause.reason} onChange={e=>setPause({...pause,reason:e.target.value})}/></label><div className="monitor-actions"><button disabled={busy}>Save setting</button><button type="button" disabled={busy} onClick={()=>setPause(null)}>Cancel</button></div></form>}

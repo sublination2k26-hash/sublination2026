@@ -1,0 +1,83 @@
+.stage-damage-panel {
+  margin-top: 16px;
+}
+
+.stage-damage-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.stage-damage-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.stage-damage-form label > span {
+  color: #64748b;
+  display: inline;
+  font-size: 11px;
+}
+
+.stage-damage-form input,
+.stage-damage-form textarea {
+  min-height: 42px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.stage-damage-form textarea {
+  resize: vertical;
+}
+
+.stage-damage-notes {
+  grid-column: span 2;
+}
+
+.stage-damage-list {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.stage-damage-list li {
+  align-items: flex-start;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  justify-content: space-between;
+  padding: 11px 0;
+}
+
+.stage-damage-list li > span,
+.stage-damage-list small {
+  display: block;
+}
+
+.stage-damage-list small,
+.stage-damage-list time {
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+  .stage-damage-notes {
+    grid-column: auto;
+  }
+
+  .stage-damage-form > button {
+    min-height: 44px;
+    width: 100%;
+  }
+}

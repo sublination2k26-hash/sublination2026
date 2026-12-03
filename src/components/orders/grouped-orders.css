@@ -1,0 +1,142 @@
+.grouped-order-mobile {
+  display: none;
+}
+
+.grouped-order-toolbar {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.grouped-order-toolbar > span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.grouped-order-toolbar > div,
+.grouped-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grouped-order-toolbar button,
+.grouped-order-actions button {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.grouped-order-mobile > details {
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.grouped-order-mobile > details > summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  list-style-position: inside;
+}
+
+.grouped-order-mobile > details > summary b {
+  flex: 1 1 120px;
+  overflow-wrap: anywhere;
+}
+
+.grouped-order-mobile > details > summary span {
+  border-radius: 999px;
+  background: #edf2f7;
+  color: #475569;
+  font-size: 11px;
+  padding: 4px 7px;
+}
+
+.grouped-order-cards {
+  display: grid;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
+.grouped-order-cards article {
+  align-items: center;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding-top: 9px;
+}
+
+.grouped-order-main {
+  align-items: flex-start;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.grouped-order-main > span:not(.pill),
+.grouped-order-main small {
+  overflow-wrap: anywhere;
+}
+
+.grouped-order-main small {
+  color: #64748b;
+}
+
+.grouped-order-actions {
+  justify-content: flex-end;
+}
+
+.stage-completion-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.stage-completion-times > span {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+}
+
+.stage-completion-times b {
+  font-size: 12px;
+}
+
+.stage-completion-times time {
+  color: #64748b;
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .grouped-order-mobile {
+    display: block;
+  }
+
+  .grouped-order-desktop {
+    display: none;
+  }
+}

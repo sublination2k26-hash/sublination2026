@@ -16,6 +16,7 @@ import { AssignmentGarmentPrices } from "./assignment-garment-prices";
 import { SewingMonitor } from "./sewing-monitor";
 import { manilaToday } from "@/lib/payment-tracking";
 import { SewingEarnings } from "./sewing-earnings";
+import { SewingMixedEncoding, type MixedEncodingOption } from "./sewing-mixed-encoding";
 
 type Task = { id: string; order_id: string; order_item_id: string; stage: string; status: string };
 type Item = { id: string; product_name: string; quantity: number; customization: { names?: string; garment?: string }; notes: string | null };
@@ -181,9 +182,48 @@ export function SewingManager({ userId, role, initialOrderId = "" }: { userId: s
   const filteredJobs=jobSummaries.filter(job=>matchesSewingJob(job,{search,orderId:selected,sewerId:canAssign?reportSewer:"",garment:garmentFilter,status:statusFilter}));
   const tasks=filteredJobs.map(job=>job.task);
   const filteredTaskIds=new Set(tasks.map(t=>t.id));
+  const groupedSewingTasks = new Map<string,{team:string;tasks:Task[]}>();
+  tasks.forEach(task => {
+    const order=data.orders.find(value=>value.id===task.order_id);
+    const team=order?teamName(order):"Unnamed team";
+    const group=groupedSewingTasks.get(team)??{team,tasks:[]};
+    group.tasks.push(task);
+    groupedSewingTasks.set(team,group);
+  });
+  const sewingTeamGroups=[...groupedSewingTasks.values()].sort((a,b)=>a.team.localeCompare(b.team)).map(group=>({
+    ...group,
+    quantity:group.tasks.reduce((sum,task)=>sum+(data.items.find(item=>item.id===task.order_item_id)?.quantity??0),0),
+    statuses:[...new Set(group.tasks.map(task=>task.status.replaceAll("_"," ")))],
+  }));
+  const [expandedTeams, setExpandedTeams] = useState<Set<string>>(new Set());
+  const setTeamExpanded=(team:string,open:boolean)=>setExpandedTeams(current=>{
+    if(current.has(team)===open)return current;
+    const next=new Set(current);
+    if(open)next.add(team);else next.delete(team);
+    return next;
+  });
   const report = buildSewingReport({ ...data,assignments:data.assignments.filter(a=>a.task_id&&filteredTaskIds.has(a.task_id)), customers }, selected, canAssign ? reportSewer : userId);
   const clearFilters=()=>{setSearch("");setSelected("");setReportSewer("");setGarmentFilter("");setStatusFilter("active");setOpenTask("");};
   const canReport = !loading && !busy && !error && report.summaries.length > 0;
+  const mixedEncodingOptions: MixedEncodingOption[] = data.assignments.filter(assignment => assignment.employee_id === userId).flatMap(assignment => {
+    const task = data.tasks.find(value => value.id === assignment.task_id);
+    const item = task && data.items.find(value => value.id === task.order_item_id);
+    const order = task && data.orders.find(value => value.id === task.order_id);
+    if (!task || !item || !order || task.status === "completed" || ["cancelled","released","ready_for_release"].includes(order.status)) return [];
+    const upstreamReady = data.tasks.filter(value => value.order_item_id === item.id && sequence.indexOf(value.stage) < sequence.indexOf("sewing")).every(value => value.status === "completed");
+    const handed = totals(assignment.id, "handoff");
+    const completed = totals(assignment.id, "completion");
+    const pending = data.encodings.filter(encoding => encoding.assignment_id === assignment.id && encoding.status === "pending").reduce((sum, encoding) => sum + Number(encoding.quantity), 0);
+    const available = Math.max(0, handed - completed - pending);
+    if (!upstreamReady || available < 1) return [];
+    const garment = item.customization?.garment || item.product_name;
+    return [{
+      assignmentId: assignment.id,
+      garment,
+      available,
+      label: `${teamName(order)} · ${order.order_number} · ${garment}`,
+    }];
+  });
   async function exportComplete() {
     if (exportLock.current || !canReport) return;
     exportLock.current = true; setExporting(true);
@@ -229,6 +269,7 @@ export function SewingManager({ userId, role, initialOrderId = "" }: { userId: s
     {view==="pay"&&["admin","sewer"].includes(role)&&<SewingMonitor role={role} refreshToken={data} onUpdated={load}/>}
     {view==="pay"&&role === "sewer" && <SewingEarnings userId={userId} refreshToken={data}/>}
     <p>New sewing orders automatically appear in every sewer’s shared queue. Each sewer chooses a quantity and assigns those pieces to themselves. Front Desk records the materials handoff after earlier stages are complete; each sewer records their own output.</p>
+    {view==="jobs"&&role==="sewer"&&<SewingMixedEncoding options={mixedEncodingOptions} onSaved={()=>load(true)}/>}
     {notice && <p role="status" className="sewing-notice">{notice}</p>}
     {error && <p role="alert" className="blocked-message">{error}</p>}
     {view==="reports"&&!loading && <section className="panel sewing-order" aria-label="Sewing output report">
@@ -243,7 +284,7 @@ export function SewingManager({ userId, role, initialOrderId = "" }: { userId: s
       <TableScroll className="table-wrap" aria-label="Sewing production report"><table><thead><tr><th>JOB ORDER / PRODUCT</th><th>ASSIGNED SEWER</th><th>ASSIGNED BY / DATE</th><th>ASSIGNED / PAY</th><th>HANDED OVER</th><th>COMPLETED</th><th>REMAINING</th><th>REWORK</th><th>LAST OUTPUT RECORDER / DATE</th></tr></thead><tbody>{report.summaries.map(row => <tr key={row.id}><td><b>{row.team || row.order}</b><small>{row.order} ? {row.product}</small></td><td>{row.sewer}</td><td>{row.assignedBy}<small>{row.assignedAt}</small></td><td>{row.assigned}</td><td>{row.handed}</td><td><b>{row.completed}</b></td><td>{row.remaining}</td><td>{row.rework}</td><td>{row.recordedBy || "No output yet"}<small>{row.lastOutput}</small></td></tr>)}</tbody></table></TableScroll>
       {report.summaries.length === 0 && <p>No recorded assignments match this report.</p>}
     </section>}
-    {view==="jobs"&&<div className="sewing-job-list" aria-label="Filtered sewing jobs">{loading ? <p role="status">Loading sewing work…</p> : tasks.length === 0 ? <p>No jobs match these filters. Try All jobs or clear the filters.</p> : tasks.map(task => {
+    {view==="jobs"&&<div className="sewing-job-list" aria-label="Filtered sewing jobs">{loading ? <p role="status">Loading sewing work…</p> : tasks.length === 0 ? <p>No jobs match these filters. Try All jobs or clear the filters.</p> : <><div className="sewing-team-toolbar"><span>{sewingTeamGroups.length} teams · collapsed by default</span><div><button type="button" className="filter-button" onClick={()=>setExpandedTeams(new Set(sewingTeamGroups.map(group=>group.team)))}>Expand all</button><button type="button" className="filter-button" onClick={()=>setExpandedTeams(new Set())}>Collapse all</button></div></div>{sewingTeamGroups.map(group=><details className="sewing-team-group" key={group.team} open={expandedTeams.has(group.team)} onToggle={event=>setTeamExpanded(group.team,event.currentTarget.open)}><summary><b>{group.team}</b><span>{group.quantity} pcs</span><span>{group.tasks.length} {group.tasks.length===1?"job":"jobs"} · {group.statuses.join(", ")}</span></summary>{group.tasks.map(task => {
       const item = data.items.find(value => value.id === task.order_item_id);
       const order = data.orders.find(value => value.id === task.order_id);
       if (!item || !order) return null;
@@ -287,7 +328,7 @@ export function SewingManager({ userId, role, initialOrderId = "" }: { userId: s
           return <div key={assignment.id} className="sewing-actions">
             {role==="admin"&&!assignment.pay_on_assignment&&<form className="sewing-form" onSubmit={event=>void save(event,"convert",task.id,assignment.id)}><b>Use assigned pieces for pay</b><p>Convert this unpaid assignment. Existing payroll stays locked.</p><input type="hidden" name="quantity" value={assignment.quantity}/><p>Choose Regular or Promo later in Payroll Work review.</p><label>Conversion reason<input required name="notes" maxLength={1000} disabled={busy}/></label><button disabled={busy} className="filter-button">Use assignment pay</button></form>}
             {canAssign && toHand > 0 && <form className="sewing-form" onSubmit={event => void save(event, "handoff", task.id, assignment.id)}><b>Hand over to {employeeName(assignment.employee_id)}</b><label>Ready-to-sew pieces<input name="quantity" type="number" min={1} max={toHand} step={1} required disabled={busy || !ready}/></label><label>Handoff note<input name="notes" maxLength={1000} disabled={busy || !ready}/></label><button className="filter-button" disabled={busy || !ready}>Record handoff</button>{!ready && <small>Waiting for earlier production stages.</small>}</form>}
-            {role === "sewer" && assignment.employee_id === userId && toSew > 0 && <form className="sewing-form" onSubmit={event => void save(event, "completion", task.id, assignment.id)}><b>Your sewing output</b><label>Work date<input name="work_date" type="date" required defaultValue={manilaToday()} max={manilaToday()} disabled={busy}/></label><label>Pieces encoded<input name="quantity" type="number" min={1} max={1000000} step={1} required disabled={busy || !ready}/></label><label>Output note<input name="notes" maxLength={1000} disabled={busy}/></label><button className="primary-button" disabled={busy || !ready}>Submit output for review</button><small>Over-encoded quantities stay visible for correction and cannot enter payroll.</small></form>}
+            {role === "sewer" && assignment.employee_id === userId && toSew > 0 && <form className="sewing-form" onSubmit={event => void save(event, "completion", task.id, assignment.id)}><b>Your sewing output</b><label>Work date<input name="work_date" type="date" required defaultValue={manilaToday()} max={manilaToday()} disabled={busy}/></label><label>Pieces encoded<input name="quantity" type="number" min={1} max={1000000} step={1} required disabled={busy || !ready}/></label><label>Price tier<select name="pricing_mode" defaultValue="regular" required disabled={busy || !ready}><option value="regular">Regular price</option><option value="promo">Promo price</option></select></label><label>Output note<input name="notes" maxLength={1000} disabled={busy}/></label><button className="primary-button" disabled={busy || !ready}>Submit output for review</button><small>Over-encoded quantities stay visible for correction and cannot enter payroll.</small></form>}
             {role === "sewer" && assignment.employee_id === userId && totals(assignment.id, "completion") > 0 && <details><summary>Record rework (excluded from piece pay by default)</summary><form className="sewing-form" onSubmit={event => void save(event, "rework", task.id, assignment.id)}><label>Pieces corrected<input name="quantity" type="number" min={1} max={totals(assignment.id, "completion")} step={1} required disabled={busy || !ready}/></label><label>Correction reason<input name="notes" maxLength={1000} required disabled={busy}/></label><button className="filter-button" disabled={busy || !ready}>Record rework</button></form></details>}
           </div>;
         })}
@@ -295,6 +336,6 @@ export function SewingManager({ userId, role, initialOrderId = "" }: { userId: s
         <p className="workflow-hint">Sewing moves to completed when all {item.quantity} pieces are recorded. Admin reviews each sewer’s output separately in Payroll; QC remains a separate inspection.</p>
         </div>}
       </section>;
-    })}</div>}
+    })}</details>)}</>}</div>}
   </div>;
 }

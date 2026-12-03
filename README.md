@@ -111,6 +111,16 @@ Apply `supabase/migrations/20261022084023_service_production_routes.sql` before 
 
 Apply `supabase/migrations/20261026060520_sewing_only_work_tracking.sql`. Only sewing tasks completed by an active Sewer create new payroll work records. All staff remain eligible for payroll, and all production stages continue to track order progress. Historical work records and payroll snapshots are preserved. Non-sewing staff use the attendance workflow below for daily pay.
 
+## Team grouping, sewing encoding, and production damage logs
+
+Apply `supabase/migrations/202612020001_grouped_orders_stage_damage_and_sewing_batches.sql` after the existing production, cutter/sewer role, and weekly sewing-encoding migrations. Orders and production boards group jobs by team name; team groups start collapsed and can be expanded together, and search filters by team, order, and garment. Sewing assignments use the same team grouping and controls.
+
+Sewers can continue recording partial quantities on an individual assignment, now selecting **Regular price** or **Promo price** in the output form. **Encode mixed garment types** submits two or more garment assignments together; each line has its own piece count and pricing tier. The database saves those lines atomically under one batch ID, validates distinct garment types and assignments, and preserves each output for the existing admin review and payroll process. Promo encoding requires a configured promo rate.
+
+Cutters and Heat Press staff can open **Report / view damage** on the matching production-stage board to record player surname, size, jersey number, affected quantity, and optional notes. The database stores the authenticated reporter and exact report timestamp and restricts writes and reads to admins and the matching stage role. Completing or reopening a production task retains/resets its existing `started_at` and `completed_at` fields consistently; order details show completed-stage timestamps in Philippine time.
+
+Validation: `node --test tests/production-damage-and-mixed-sewing.test.cjs` exercises the migration's role restrictions, stage timestamps, mixed-item validation, and idempotent batch retry.
+
 ## Attendance payroll
 
 Apply `supabase/migrations/20261027023029_attendance_based_payroll.sql` after the cash advance migration. Non-sewing employees use attendance hours (8 hours per day); weekly, semi-monthly, and monthly base rates are converted using 7, 15, and 30 day equivalents. No attendance means zero base pay. Apply the QR time attendance migration below for the current time-log interface, and record attendance in Time In & Out before creating a draft. Dates already included in payroll are locked; correct existing drafts through adjustments. Only sewing records appear in the work review queue and count toward new output pay. Existing payroll snapshots are preserved.

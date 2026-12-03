@@ -19,3 +19,4 @@
 .monitor-pagination{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:16px 0;font-size:12px;color:#64748b}.monitor-pagination span{margin-right:auto}
 @media(max-width:1050px){.monitor-job-top{grid-template-columns:minmax(0,1fr) auto}.monitor-job-name{grid-column:1/-1}.monitor-job-numbers{min-width:0}}
 @media(max-width:600px){.monitor-job-filters{grid-template-columns:1fr}.monitor-job-top{grid-template-columns:minmax(0,1fr);gap:14px}.monitor-job-top>.quiet-button{width:100%;min-height:40px}.monitor-tabs button{flex:1;padding:9px}.monitor-job-numbers{gap:8px}.monitor-job-detail{padding:12px}.monitor-pagination{flex-wrap:wrap}}
+.monitor-batch-lines{margin-top:8px}.monitor-batch-lines>summary{cursor:pointer;color:#27558c;font-size:12px;padding:8px 0}.monitor-batch-lines .monitor-actions{align-items:center;border-top:1px solid #e8edf5;padding:8px 0}.monitor-batch-lines .monitor-actions>span{flex:1 1 100%;font-size:12px;color:#52647d}

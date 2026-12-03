@@ -1,4 +1,4 @@
-export type SewingEncoding = {assignment_pay?:boolean;id:string;assignment_id:string;task_id:string|null;employee_id:string;quantity:number;pricing_mode:string;unit_rate:number;work_date:string;status:string;notes:string;review_reason:string};
+export type SewingEncoding = {assignment_pay?:boolean;batch_id?:string|null;id:string;assignment_id:string;task_id:string|null;employee_id:string;quantity:number;pricing_mode:string;unit_rate:number;work_date:string;status:string;notes:string;review_reason:string};
 export type SewingWork = {id:string;employee_id:string;task_id:string|null;quantity:number;unit_rate:number;work_date:string;status:string;pay_eligible:boolean;payroll_run_id:string|null};
 export type SewingAssignment = {pay_on_assignment?:boolean;id:string;task_id:string|null;employee_id:string;quantity:number};
 export type SewingCompletion = {assignment_id:string;kind:string;quantity:number};
